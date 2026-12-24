@@ -1,6 +1,7 @@
 import os
-from datetime import datetime
-from flask import Flask, render_template, request, jsonify
+import requests
+from datetime import datetime, timezone, timedelta
+from flask import Flask, Response, render_template, request, jsonify
 from apscheduler.schedulers.background import BackgroundScheduler
 from google import genai
 
@@ -15,12 +16,43 @@ API_KEY = (
 # Reject empty values or obvious placeholders
 API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
 client = genai.Client(api_key=API_KEY)
+IST = timezone(timedelta(hours=5, minutes=30))
+ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
+ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb").strip()
+ELEVENLABS_MODEL_ID = "eleven_flash_v2_5"
+
+@app.post("/api/tts")
+def text_to_speech():
+    data = request.get_json(silent=True) or {}
+    text = (data.get("text") or "").strip()[:600]
+
+    if not text:
+        return jsonify({"error": "No text provided"}), 400
+    if not ELEVENLABS_API_KEY:
+        return jsonify({"error": "ELEVENLABS_API_KEY missing"}), 500
+
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
+    headers = {
+        "xi-api-key": ELEVENLABS_API_KEY,
+        "Content-Type": "application/json",
+        "Accept": "audio/mpeg",
+    }
+    payload = {
+        "text": text,
+        "model_id": ELEVENLABS_MODEL_ID,
+    }
+
+    resp = requests.post(url, json=payload, headers=headers, timeout=25)
+    if resp.status_code != 200:
+        return jsonify({"error": "ElevenLabs error", "details": resp.text[:200]}), resp.status_code
+
+    return Response(resp.content, mimetype="audio/mpeg")
 
 
 
 saathi_state = {
     "message": "Namaste! I am Saathi. How are you feeling today?",
-    "time": datetime.now().strftime("%I:%M %p"),
+    "time": datetime.now(IST).strftime("%I:%M %p"),
     "is_reminder": False,
     "is_error": False,
 }
@@ -28,7 +60,7 @@ saathi_state = {
 
 def trigger_reminder(title: str, note: str) -> None:
     saathi_state["message"] = f"⏰ {title}: {note}"
-    saathi_state["time"] = datetime.now().strftime("%I:%M %p")
+    saathi_state["time"] = datetime.now(IST).strftime("%I:%M %p")
     saathi_state["is_reminder"] = True
     saathi_state["is_error"] = False
 
