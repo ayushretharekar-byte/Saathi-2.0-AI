@@ -158,6 +158,10 @@
         /* =====================================================================
            SECTION 04: TOP HEADER
         ===================================================================== */
+        <button type="button" onclick="speakSaathi(lastBotReply)">
+  🔊 Read Aloud
+</button>
+
         .topbar {
             background: linear-gradient(125deg, var(--orange-950) 0%, var(--orange-900) 42%, var(--orange-700) 100%);
             padding: 18px 26px;
@@ -1232,6 +1236,39 @@
                 }
             } catch {}
         }, 4000);
+        <script>
+  let currentAudio = null;
+  let lastBotReply = "Namaste! I am Saathi, your care companion.";
+
+  async function speakSaathi(text) {
+    if (!text) return;
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    try {
+      const res = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      if (!res.ok) throw new Error("Voice API failed");
+
+      const blob = await res.blob();
+      const audioUrl = URL.createObjectURL(blob);
+      currentAudio = new Audio(audioUrl);
+      currentAudio.onended = () => URL.revokeObjectURL(audioUrl);
+      await currentAudio.play();
+    } catch (e) {
+      // Backup: uses normal browser voice if ElevenLabs credits run out
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      }
+    }
+  }
+  lastBotReply = data.reply; // adjust to match your actual reply variable
+
     </script>
 </body>
 </html>
