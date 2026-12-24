@@ -158,9 +158,7 @@
         /* =====================================================================
            SECTION 04: TOP HEADER
         ===================================================================== */
-        <button type="button" onclick="speakSaathi(lastBotReply)">
-  🔊 Read Aloud
-</button>
+
 
         .topbar {
             background: linear-gradient(125deg, var(--orange-950) 0%, var(--orange-900) 42%, var(--orange-700) 100%);
@@ -990,6 +988,10 @@
                 <div class="stage-bar">
                     <div class="stage-title">💬 Conversation with Saathi</div>
                     <div class="stage-controls">
+                         <button type="button" onclick="speakSaathi(lastBotReply)">
+  🔊 Read Aloud
+</button>
+
                         <button id="readToggle" class="pill-btn" onclick="toggleReadAloud()">🔊 Read Replies: OFF</button>
                         <button class="pill-btn" onclick="testReminder()">💊 Test Medicine Alert</button>
                         <button class="pill-btn" onclick="clearChat()">🧹 New Chat</button>
